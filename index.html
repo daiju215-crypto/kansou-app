@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今日の感想</title>
+  <style>
+    body {
+      font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: #f7fafc;
+      margin: 0;
+      padding: 20px;
+      color: #222;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 28px;
+      margin-bottom: 20px;
+    }
+
+    .section {
+      background: white;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    }
+
+    .section h2 {
+      font-size: 22px;
+      margin: 0 0 12px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 140px);
+      gap: 12px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .choice {
+      border: 3px solid transparent;
+      border-radius: 16px;
+      background: #eef6ff;
+      padding: 14px 8px;
+      font-size: 20px;
+      cursor: pointer;
+      text-align: center;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #222;
+    }
+
+    .choice:hover {
+      background: #dff0ff;
+    }
+
+    .choice.selected {
+      border-color: #2b7cff;
+      background: #cfe6ff;
+    }
+
+    .icon {
+      font-size: 52px;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 8px;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: white;
+      line-height: 1;
+      font-weight: bold;
+    }
+
+    .result {
+      background: #fff7d6;
+      border-radius: 18px;
+      padding: 20px;
+      font-size: 26px;
+      line-height: 1.6;
+      text-align: center;
+      margin-top: 20px;
+      min-height: 80px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .main-button {
+      font-size: 22px;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 24px;
+      background: #2b7cff;
+      color: white;
+      cursor: pointer;
+    }
+
+    .reset-button {
+      background: #777;
+    }
+  </style>
+</head>
+<body>
+  <h1>きょうの かんそう</h1>
+
+  <div class="section" id="lessonSection">
+    <h2>① じゅぎょうを えらぼう</h2>
+    <div class="buttons" id="lessonButtons"></div>
+  </div>
+
+  <div class="section hidden" id="feelingSection">
+    <h2>② が つづく かんそうを えらぼう</h2>
+    <div class="buttons" id="feelingButtons"></div>
+  </div>
+
+  <div class="result" id="resultText">
+    まずは じゅぎょうを えらびましょう。
+  </div>
+
+  <div class="action-buttons">
+    <button class="main-button" onclick="speakSentence()">よみあげる</button>
+    <button class="main-button reset-button" onclick="resetChoices()">やりなおす</button>
+  </div>
+
+  <script>
+    const lessons = [
+      {
+        label: "こくご",
+        icon: "📚"
+      },
+      {
+        label: "すうがく",
+        icon: "🧮"
+      },
+      {
+        label: "じりつ",
+        icon: "💻"
+      },
+      {
+        label: "おんがく",
+        icon: "🎵"
+      },
+      {
+        label: "たいいく",
+        icon: "⚽"
+      },
+      {
+        label: "せいたん",
+        icon: "🌱"
+      },
+      {
+        label: "そうごう",
+        icon: "🌈"
+      }
+    ];
+
+    const activityMap = {}; // 使用しないため空にしています
+
+    const feelings = [
+      { label: "楽しかった", icon: "😊" },
+      { label: "がんばった", icon: "💪" },
+      { label: "むずかしかった", icon: "🤔" },
+      
+      { label: "もう一回したい", icon: "🔁" }
+    ];
+
+    let selectedLesson = "";
+    let selectedActivity = "きょうのべんきょう";
+    let selectedFeeling = "";
+
+    window.onload = function () {
+      // ページ読み込み時に実行
+    };
+
+    function createLessonButtons() {
+      const container = document.getElementById("lessonButtons");
+      container.innerHTML = "";
+
+      lessons.forEach(item => {
+        const button = createChoiceButton(item);
+
+        button.onclick = () => {
+          selectedLesson = item.label;
+          selectedActivity = "";
+          selectedFeeling = "";
+
+          markSelected(container, button);
+          document.getElementById("feelingSection").classList.remove("hidden");
+          clearSelected("feelingButtons");
+          showFeelingButtons();
+          updateSentence();
+        };
+
+        container.appendChild(button);
+      });
+    }
+
+    function showFeelingButtons() {
+      const container = document.getElementById("feelingButtons");
+      container.innerHTML = "";
+
+      feelings.forEach(item => {
+        const button = createChoiceButton(item);
+
+        button.onclick = () => {
+          selectedFeeling = item.label;
+          markSelected(container, button);
+          updateSentence();
+        };
+
+        container.appendChild(button);
+      });
+    }
+
+    function createChoiceButton(item) {
+      const button = document.createElement("button");
+      button.className = "choice";
+      button.innerHTML = `
+        <span class="icon">${item.icon}</span>
+        <div style="font-size:22px;font-weight:bold;margin-top:6px;">${item.label}</div>
+      `;
+      return button;
+    }
+
+    function markSelected(container, selectedButton) {
+      const buttons = container.querySelectorAll(".choice");
+      buttons.forEach(btn => btn.classList.remove("selected"));
+      selectedButton.classList.add("selected");
+    }
+
+    function clearSelected(containerId) {
+      document.getElementById(containerId).innerHTML = "";
+    }
+
+    function updateSentence() {
+      const result = document.getElementById("resultText");
+
+      if (!selectedLesson) {
+        result.textContent = "まずは じゅぎょうを えらびましょう。";
+      } else if (!selectedFeeling) {
+        result.textContent = `${selectedLesson}が どうだったか えらびましょう。`;
+      } else {
+        if (selectedFeeling === "がんばった") {
+          result.textContent = `${selectedLesson}を がんばった。`;
+        } else {
+          result.textContent = `${selectedLesson}が、${selectedFeeling}。`;
+        }
+      }
+    }
+
+    function speakSentence() {
+      const text = document.getElementById("resultText").textContent;
+
+      if (!selectedLesson || !selectedFeeling) {
+        alert("じゅぎょうと かんそうを えらんでください。");
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "ja-JP";
+      utterance.rate = 0.85;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utterance);
+    }
+
+    function resetChoices() {
+      selectedLesson = "";
+      selectedActivity = "";
+      selectedFeeling = "";
+      document.querySelectorAll(".choice").forEach(btn => btn.classList.remove("selected"));
+      document.getElementById("activityButtons").innerHTML = "";
+      document.getElementById("feelingButtons").innerHTML = "";
+      document.getElementById("activitySection").classList.add("hidden");
+      document.getElementById("feelingSection").classList.add("hidden");
+      document.getElementById("resultText").textContent = "まずは じゅぎょうを えらびましょう。";
+      speechSynthesis.cancel();
+    }
+
+    createLessonButtons();
+  </script>
+</body>
+</html>
